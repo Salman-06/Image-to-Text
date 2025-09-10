@@ -12,6 +12,23 @@ function isErrorWithMessage(error: unknown): error is { message: string } {
     );
 }
 
+// Function to find an array of objects within a nested structure
+function findArrayOfObjects(data: any): Record<string, string>[] | null {
+  if (Array.isArray(data) && data.every(item => typeof item === 'object' && item !== null && !Array.isArray(item))) {
+    return data as Record<string, string>[];
+  }
+  if (typeof data === 'object' && data !== null) {
+    for (const key in data) {
+      const result = findArrayOfObjects(data[key]);
+      if (result) {
+        return result;
+      }
+    }
+  }
+  return null;
+}
+
+
 export async function extractTableAction(photoDataUri: string) {
   try {
     const response = await extractTableData({ photoDataUri });
@@ -25,18 +42,14 @@ export async function extractTableAction(photoDataUri: string) {
     const cleanedData = rawData.replace(/^```json\n?/, '').replace(/```$/, '');
 
     try {
-        const parsedData = JSON.parse(cleanedData);
+        const parsedJson = JSON.parse(cleanedData);
+        const extractedArray = findArrayOfObjects(parsedJson);
 
-        if (!Array.isArray(parsedData) || parsedData.length === 0) {
+        if (!extractedArray || extractedArray.length === 0) {
             return { error: 'Extracted data is not a valid table structure.' };
         }
         
-        // Ensure all items are objects
-        if (!parsedData.every(item => typeof item === 'object' && item !== null && !Array.isArray(item))) {
-            return { error: 'Extracted data contains non-object items, which is not a valid table structure.' };
-        }
-        
-        return { data: parsedData as Record<string, string>[] };
+        return { data: extractedArray };
     } catch (parseError) {
         console.error('JSON parsing error:', parseError);
         return { error: 'Failed to parse the extracted table data. The model may have returned an invalid format.' };
