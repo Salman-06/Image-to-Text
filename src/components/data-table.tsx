@@ -72,7 +72,7 @@ export default function DataTable({ data, setData, isLoading, error }: DataTable
     const csvRows = [
       headers.join(','),
       ...tableData.map(row =>
-        headers.map(header => `"${(row[header] || '').replace(/"/g, '""')}"`).join(',')
+        headers.map(header => `"${String(row[header] || '').replace(/"/g, '""')}"`).join(',')
       ),
     ];
 
